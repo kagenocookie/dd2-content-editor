@@ -478,7 +478,7 @@ sdk.hook(
         local addedList = {}
          -- ch000000_00 = 2891076981
          -- storage box = 65535
-        local storageList = ItemManager:getStorageDict()[65535]:add_ref() --[[@as System.Collections.Generic.List<app.ItemDefine.StorageData>]]
+        local storageList = ItemManager:getStorageDict()[65535] --[[@as System.Collections.Generic.List<app.ItemDefine.StorageData>]]
         for i = 0, storageList:get_Count() - 1 do
             local storage = storageList[i] --[[@as app.ItemDefine.StorageData]]
             local itemId = storage._ItemId
@@ -486,7 +486,7 @@ sdk.hook(
                 local item = udb.get_entity('item_data', itemId)--[[@as ItemDataEntity|nil]]
                 if item and item.runtime_instance._EquipCategory == category then
                     addedList[itemId] = true
-                    local newInfo = sdk.create_instance('app.ui042201_00.MainListRef.ListInfo'):add_ref()--[[@as app.ui042201_00.MainListRef.ListInfo]]
+                    local newInfo = sdk.create_instance('app.ui042201_00.MainListRef.ListInfo')--[[@as app.ui042201_00.MainListRef.ListInfo]]
                     newInfo.InfoIndex = insertIndex
                     newInfo.ItemIndex = -1
                     newInfo.IsEnable = true
