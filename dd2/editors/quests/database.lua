@@ -3,7 +3,7 @@ if _quest_DB.database then return _quest_DB.database end
 
 local GuiManager = sdk.get_managed_singleton('app.GuiManager')
 local QuestManager = sdk.get_managed_singleton('app.QuestManager')
-local QuestLogManager = sdk.get_managed_singleton('app.QuestLogManager')
+local QuestLogManager = sdk.get_managed_singleton('app.QuestLogManager')---@type app.QuestLogManager
 local SuddenQuestManager = sdk.get_managed_singleton('app.SuddenQuestManager')
 local QuestDeliverManager = sdk.get_managed_singleton('app.QuestDeliverManager')
 local QuestResourceManager = sdk.get_managed_singleton('app.QuestResourceManager')
@@ -19,6 +19,7 @@ local udb = require('content_editor.database')
 local helpers = require('content_editor.helpers')
 local import_handlers = require('content_editor.import_handlers')
 local scripts = require('content_editor.editors.custom_scripts')
+local callbacks = require('content_editor.callbacks')
 
 require('editors.quests.quest_type_overrides')
 
@@ -33,20 +34,26 @@ local basegameQuestIds = utils.clone_table(enums.utils.get_enum('app.QuestDefine
 basegameQuestIds[0] = ''
 basegameQuestIds[-1] = ''
 
-local function refresh_game_data(whitelist)
+local function refresh_game_data(whitelist, retryCatalog)
     if whitelist and (not whitelist.quest) then return end
     local questData = {} --- @type table<integer, QuestDataSummary>
     game_catalogs = gamedb.get_quest_catalogs()
     _quest_DB.catalogs = game_catalogs
 
+    -- basegame: AppSystem/Catalog/MainContents/UserData/QuestCatalogData.user
+    -- norgan DLC: AppSystem/Catalog/MainContents/UserData/QuestCatalogData_Contents0014.user
+    local isCatalog0014Loaded = QuestLogManager._Contents0014Catalog and QuestLogManager._Contents0014Catalog:getCount() > 0
     --- @type table<number, QuestDataSummary>
     for catalog_path, catalog in pairs(game_catalogs) do
+        if retryCatalog and retryCatalog ~= catalog_path then goto continue end
+
         for _, ctx in ipairs(catalog.ContextData.ContextDataArray:get_elements()) do
             --- @cast ctx app.QuestContextData.ContextData
 
             local questlog = QuestLogManager._Catalog:ContainsKey(ctx._IDValue) and QuestLogManager._Catalog:get_MergedCatalog()[ctx._IDValue]._Item
                 or QuestLogManager._Contents0014Catalog:ContainsKey(ctx._IDValue) and QuestLogManager._Contents0014Catalog:get_MergedCatalog()[ctx._IDValue]._Item
                 or nil
+
             ---@diagnostic disable-next-line: missing-fields
             local summary = { --- @type QuestDataSummary
                 id = ctx._IDValue,
@@ -155,6 +162,20 @@ local function refresh_game_data(whitelist)
                 _basegame = reward._NameHash >= 33252694,
             })
         end
+
+        ::continue::
+    end
+
+    if not isCatalog0014Loaded then
+        -- norgan quests are loaded with a delay, therefore delay this too
+        -- this doesn't handle importing bundle quest data later but we can ignore for now since quest editing isn't properly supported anyway
+        callbacks.hook_interval('UpdateBehavior', function ()
+            if not QuestLogManager._Contents0014Catalog or QuestLogManager._Contents0014Catalog:getCount() == 0 then return false end
+            utils.log('Fetching delayed Norgan quest logs...')
+            refresh_game_data(whitelist, 'AppSystem/Catalog/MainContents/UserData/QuestCatalogData_Contents0014.user')
+            udb.get_entity_enum('quest').resort()
+            return true
+        end, 0.5, false)
     end
 
     -- NOTE: there's a reference to the array in AISituationManager._RootSituationParamList as well, but the situation master seems to be the source so I'm using that instead
