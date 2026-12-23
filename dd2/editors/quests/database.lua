@@ -44,7 +44,9 @@ local function refresh_game_data(whitelist)
         for _, ctx in ipairs(catalog.ContextData.ContextDataArray:get_elements()) do
             --- @cast ctx app.QuestContextData.ContextData
 
-            local questlog = QuestLogManager._Catalog:ContainsKey(ctx._IDValue) and QuestLogManager._Catalog:get_MergedCatalog()[ctx._IDValue]._Item or nil
+            local questlog = QuestLogManager._Catalog:ContainsKey(ctx._IDValue) and QuestLogManager._Catalog:get_MergedCatalog()[ctx._IDValue]._Item
+                or QuestLogManager._Contents0014Catalog:ContainsKey(ctx._IDValue) and QuestLogManager._Contents0014Catalog:get_MergedCatalog()[ctx._IDValue]._Item
+                or nil
             ---@diagnostic disable-next-line: missing-fields
             local summary = { --- @type QuestDataSummary
                 id = ctx._IDValue,
