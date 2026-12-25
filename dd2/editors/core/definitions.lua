@@ -46,9 +46,12 @@ definitions.override('dd2', {
             end,
             import = function (src, target)
                 if src == nil or src == '' or src == 'null' then return nil end
+                local isnew = target == nil
                 target = target or sdk.create_instance('app.PrefabController'):add_ref()--[[@as app.PrefabController]]
                 if target._Item == nil then
                     target._Item = sdk.create_instance('via.Prefab'):add_ref() --[[@as via.Prefab]]
+                end
+                if isnew then
                     -- standby = false so we don't always load all custom items, reducing VRAM usage
                     pcall(target._Item.set_Standby, target._Item, false)
                 end
